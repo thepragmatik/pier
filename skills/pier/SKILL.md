@@ -1,7 +1,7 @@
 ---
 name: pier
 description: "Delegate coding tasks to Pi CLI (pi -p) for one-shot coding, code review, and PR workflows."
-version: 0.1.0
+version: 0.2.0
 author: Hermes Agent
 license: MIT
 platforms: [linux, macos]

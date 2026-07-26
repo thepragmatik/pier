@@ -5,6 +5,31 @@ All notable changes to Pier are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0-alpha] — 2026-07-26
+
+### Added
+
+- **Hermes config auto-inheritance**: Pier now auto-inherits Hermes provider, model, verbose,
+  personality, and reasoning_effort settings, eliminating per-delegation config duplication (#24)
+- **Config propagation matrix**: Comprehensive documentation of all Hermes→Pi config
+  propagation paths with explicit mapping table (#25, #26)
+- **CI publish workflows**: Automated PyPI (pypi-publish) and npm publish pipelines on
+  tagged releases (#20)
+- **Docker extension compatibility report**: LSP + lean-ctx integration test in
+  clean-slate Docker container (#22)
+- **Phase 1 gate review**: All 4 release gates documented and PASS (#23)
+
+### Changed
+
+- RPC client test assertions updated to match new default propagation behavior
+- CHANGELOG.md now follows Keep a Changelog format
+- package.json version tracks monorepo root release version
+
+### Fixed
+
+- Pier delegation now correctly inherits Hermes provider/model when no explicit
+  provider is specified in the delegation call (#24)
+
 ## [0.1.0] Alpha — 2026-07-24
 
 Initial release of **Pier** — a Hermes Agent integration for the [Pi coding agent](https://github.com/earendil-works/pi).
@@ -92,4 +117,5 @@ Four gated tools registered with the Hermes orchestrator:
 | pi-lsp-extension | latest | Recommended for IDE support |
 | pi-lean-ctx | latest | Recommended for context optimization |
 
+[0.2.0-alpha]: https://github.com/thepragmatik/pier/releases/tag/v0.2.0-alpha
 [0.1.0]: https://github.com/thepragmatik/pier/releases/tag/v0.1.0

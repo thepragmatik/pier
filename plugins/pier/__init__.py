@@ -123,10 +123,7 @@ def _ensure_pi_settings() -> None:
         max_iterations = agent_cfg.get("max_iterations")
         if max_iterations is None:
             max_iterations = delegation_cfg.get("max_iterations")
-        if max_iterations is None:
-            max_iterations = 90
-        else:
-            max_iterations = int(max_iterations)
+        max_iterations = 90 if max_iterations is None else int(max_iterations)
 
         pi_settings_path = os.path.expanduser("~/.pi/settings.json")
 
@@ -152,9 +149,7 @@ def _ensure_pi_settings() -> None:
             json.dump(current_settings, fh, indent=2)
             fh.write("\n")
 
-        logger.debug(
-            "Updated Pi settings maxTurns: %s → %s", current_turns, max_iterations
-        )
+        logger.debug("Updated Pi settings maxTurns: %s → %s", current_turns, max_iterations)
     except Exception as exc:
         logger.debug("_ensure_pi_settings: %s", exc)
 

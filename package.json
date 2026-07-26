@@ -1,6 +1,6 @@
 {
   "name": "pier-root",
-  "version": "0.1.0",
+  "version": "0.2.0-alpha",
   "private": true,
   "description": "Pier monorepo root — Pi ↔ Hermes integration workspace",
   "license": "Apache-2.0",
