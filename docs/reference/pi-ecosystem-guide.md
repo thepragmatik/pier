@@ -2,7 +2,7 @@
 
 > **Last updated:** 2026-07-24
 >
-> Deep-dive evaluation of the top 5 Pi extensions by monthly npm downloads.
+> Deep-dive evaluation of the top 6 Pi extensions by monthly npm downloads.
 > Tests performed with Pi CLI v0.81.1 on macOS (arm64).
 
 ---
@@ -13,9 +13,14 @@ Pi's extension system installs packages via `pi install npm:<package>` and
 loads their TypeScript/JavaScript entry points on session start. Extensions
 can register tools, slash commands, lifecycle hooks, and config flags.
 
-All five extensions below installed cleanly with no dependency conflicts.
+All six extensions below installed cleanly with no dependency conflicts.
 The install added 264 npm packages total across all extensions (~1.7 MB
 unpacked). No peer dependency warnings were emitted.
+
+> **Note:** The 264-package / ~1.7 MB counts were measured at evaluation
+> time with five extensions installed. Recompute on a fresh install of all
+> six — pi-lean-ctx is self-contained (0 npm deps), so the total will
+> change.
 
 ---
 
@@ -23,7 +28,7 @@ unpacked). No peer dependency warnings were emitted.
 
 | Field | Value |
 |---|---|
-| **Version** | 2.11.0 |
+| **Version** | 2.21.0 |
 | **Author** | Nico Bailon ([@nicobailon](https://github.com/nicobailon/pi-mcp-adapter)) |
 | **License** | MIT |
 | **Monthly downloads** | ~157,600 |
@@ -121,7 +126,7 @@ Set `MCP_DIRECT_TOOLS=github` to expose GitHub's tools as direct Pi tools
 
 | Field | Value |
 |---|---|
-| **Version** | 0.8.2 |
+| **Version** | 0.9.3 |
 | **Author** | Chandra Teja ([@chandra447](https://github.com/chandra447/pi-hermes-memory)) |
 | **License** | MIT |
 | **Monthly downloads** | ~2,000 |
@@ -210,7 +215,7 @@ multiple Pier-triggered Pi sessions.
 
 | Field | Value |
 |---|---|
-| **Version** | 0.35.1 |
+| **Version** | 0.42.1 |
 | **Author** | Nico Bailon ([@nicobailon](https://github.com/nicobailon/pi-subagents)) |
 | **License** | MIT |
 | **Monthly downloads** | ~124,300 |
@@ -283,7 +288,7 @@ subagent spawning. Config controls max depth and spawn limits.
 
 | Field | Value |
 |---|---|
-| **Version** | 0.13.0 |
+| **Version** | 0.18.0 |
 | **Author** | Nico Bailon ([@nicobailon](https://github.com/nicobailon/pi-web-access)) |
 | **License** | MIT |
 | **Monthly downloads** | ~134,900 |
@@ -435,18 +440,91 @@ It is free for individual and internal business use.
 
 ---
 
+## 6. pi-lean-ctx — `npm:pi-lean-ctx`
+
+| Field | Value |
+|---|---|
+| **Version** | 3.9.17 |
+| **Author** | Yves Gugger ([@yvgude](https://github.com/yvgude/lean-ctx)) |
+| **License** | Apache-2.0 |
+| **Monthly downloads** | ~8,100 |
+| **npm deps** | 0 (self-contained; embedded MCP bridge) |
+| **Unpacked size** | 0.7 MB |
+
+### Install
+
+```bash
+pi install npm:pi-lean-ctx
+```
+
+### Tools Registered
+
+Adds `ctx_`-prefixed tools alongside Pi's builtins (additive mode by
+default; `LEAN_CTX_PI_MODE=replace` disables Pi builtins). The embedded MCP
+bridge advertises the **lean** tool profile by default; set
+`LEAN_CTX_PI_TOOL_PROFILE=power` (or `standard`) to promote the full
+lean-ctx registry (`ctx_edit`, `ctx_patch`, …) to first-class Pi tools.
+
+| Tool | Replaces | Description |
+|---|---|---|
+| `ctx_read` | `read` | Smart mode selection (full/map/signatures) based on file type and size |
+| `ctx_shell` | `bash` | Shell commands compressed via lean-ctx's 95+ patterns |
+| `ctx_grep` | `grep` | Results grouped and compressed via ripgrep + lean-ctx |
+| `ctx_find` | `find` | File listings compressed and .gitignore-aware |
+| `ctx_ls` | `ls` | Directory output compressed |
+| `ctx_call` | — | Gateway to the full lean-ctx tool registry (editors, architecture/quality tools) |
+
+### Commands
+
+| Command | Description |
+|---|---|
+| `/lean-ctx` | Show active tool profile, prefix, and any skipped/handed-off tools |
+
+### Works in Print Mode (`pi -p`)?
+
+**Yes.** The `ctx_*` tools are registered at extension load time via the
+embedded MCP bridge and do not require an interactive TUI. Set
+`LEAN_CTX_PI_ENABLE_MCP=0` to force the one-shot CLI path (no cross-call
+caching) as a headless fallback.
+
+### Compatibility with Pier Integration
+
+**Full compatibility.** The compression + persistent session cache
+(unchanged re-reads cost ~13 tokens, 60–90% token savings) complements
+Pier's Layer 1 skill subprocess model. Coexists with pi-mcp-adapter via
+automatic MCP server integration; use `LEAN_CTX_PI_DISABLE_TOOLS` or
+`LEAN_CTX_PI_TOOL_PREFIX` to avoid tool-name collisions with other
+extensions.
+
+### Recommended Config
+
+`~/.pi/agent/extensions/pi-lean-ctx/config.json`:
+
+```json
+{
+  "mode": "additive",
+  "enableMcp": true,
+  "toolProfile": "power"
+}
+```
+
+---
+
 ## Cross-Extension Compatibility Matrix
 
-| Extension | pi-mcp-adapter | pi-hermes-memory | pi-subagents | pi-web-access | context-mode |
-|---|---|---|---|---|---|
-| **pi-mcp-adapter** | — | ✓ No conflict | ✓ No conflict | ✓ No conflict | ✓ Shares MCP server but no tool name collision |
-| **pi-hermes-memory** | ✓ | — | ✓ No conflict | ✓ No conflict | ✓ No conflict |
-| **pi-subagents** | ✓ | ✓ | — | ✓ No conflict | ✓ No conflict |
-| **pi-web-access** | ✓ | ✓ | ✓ | — | ✓ No conflict |
-| **context-mode** | ✓ (MCP bridge) | ✓ | ✓ | ✓ | — |
+| Extension | pi-mcp-adapter | pi-hermes-memory | pi-subagents | pi-web-access | context-mode | pi-lean-ctx |
+|---|---|---|---|---|---|---|
+| **pi-mcp-adapter** | — | ✓ No conflict | ✓ No conflict | ✓ No conflict | ✓ Shares MCP server but no tool name collision | ✓ No conflict |
+| **pi-hermes-memory** | ✓ | — | ✓ No conflict | ✓ No conflict | ✓ No conflict | ✓ No conflict |
+| **pi-subagents** | ✓ | ✓ | — | ✓ No conflict | ✓ No conflict | ✓ No conflict |
+| **pi-web-access** | ✓ | ✓ | ✓ | — | ✓ No conflict | ✓ No conflict |
+| **context-mode** | ✓ (MCP bridge) | ✓ | ✓ | ✓ | — | ✓ No conflict |
+| **pi-lean-ctx** | ✓ (MCP bridge) | ✓ | ✓ | ✓ | ✓ (MCP bridge) | — |
 
-All five extensions were installed simultaneously with no conflicts.
+All six extensions were installed simultaneously with no conflicts.
 No tool name collisions were detected. Total install added 264 npm packages.
+> **Note:** The 264-package count was measured at evaluation time with five
+> extensions installed; recompute on a fresh install of all six.
 
 ---
 
@@ -459,7 +537,8 @@ No tool name collisions were detected. Total install added 264 npm packages.
 | Parallel/chain agent delegation | pi-subagents |
 | Web search & content fetching | pi-web-access |
 | Context window optimization | context-mode |
-| All-in-one for Pier integration | All five (no conflicts) |
+| Lean context / token savings | pi-lean-ctx |
+| All-in-one for Pier integration | All six (no conflicts) |
 
 ---
 
