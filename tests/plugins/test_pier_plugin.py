@@ -130,6 +130,114 @@ def test_register_pier_install_schema():
     assert schema["parameters"]["required"] == []
 
 
+def _handler_for(name: str):
+    """Return the registered handler callable for a tool by name."""
+    ctx = mock.Mock()
+    register(ctx)
+    call = next(c for c in ctx.register_tool.call_args_list if c.kwargs["name"] == name)
+    return call.kwargs["handler"]
+
+
+def _fake_run_success():
+    return mock.Mock(returncode=0, stdout="ok", stderr="")
+
+
+# ==========================================================================
+# register handler arg resolution (walrus-scoping regression, t_c4f56850)
+# ==========================================================================
+
+
+def test_register_pier_delegate_handler_explicit_model_provider_no_crash():
+    """Explicit model + provider must not raise UnboundLocalError (hc walrus bug).
+
+    Regression test: the handler lambda previously bound ``hc`` via a walrus
+    inside ``args.get("model") or (hc := _hermes_config())``, so passing an
+    explicit model left ``hc`` unbound and ``verbose=hc[3]`` crashed. The
+    handler must resolve config unconditionally and forward the explicit args.
+    """
+    handler = _handler_for("pier_delegate")
+
+    with (
+        mock.patch("plugins.pier._pi_installed", return_value=True),
+        mock.patch("plugins.pier._ensure_pi_settings"),
+        mock.patch("plugins.pier._hermes_config") as mock_cfg,
+        mock.patch("plugins.pier.subprocess.run") as mock_run,
+    ):
+        mock_cfg.return_value = ("cfg-provider", "cfg-model", "high", True, None, "")
+        mock_run.return_value = _fake_run_success()
+        result = handler({"prompt": "Do the thing", "model": "explicit-model", "provider": "explicit-provider"})
+
+    data = json.loads(result)
+    assert data["success"] is True
+
+    cmd = mock_run.call_args[0][0]
+    assert "--model" in cmd and "explicit-model" in cmd
+    assert "--provider" in cmd and "explicit-provider" in cmd
+
+
+def test_register_pier_session_handler_explicit_model_no_crash():
+    """pier_session handler with explicit model must not raise UnboundLocalError."""
+    handler = _handler_for("pier_session")
+
+    with (
+        mock.patch("plugins.pier._pi_installed", return_value=True),
+        mock.patch("plugins.pier._ensure_pi_settings"),
+        mock.patch("plugins.pier._hermes_config") as mock_cfg,
+        mock.patch("plugins.pier._pi_supports_rpc", return_value=True),
+    ):
+        mock_cfg.return_value = ("cfg-provider", "cfg-model", "high", True, None, "")
+        result = handler({"prompt": "Do the thing", "model": "explicit-model", "provider": "explicit-provider"})
+
+    data = json.loads(result)
+    assert data["success"] is True
+    assert data["mode"] == "rpc"
+
+
+def test_register_pier_delegate_handler_omitted_model_uses_config_defaults():
+    """Omitted model/provider fall back to Hermes config defaults."""
+    handler = _handler_for("pier_delegate")
+
+    with (
+        mock.patch("plugins.pier._pi_installed", return_value=True),
+        mock.patch("plugins.pier._ensure_pi_settings"),
+        mock.patch("plugins.pier._hermes_config") as mock_cfg,
+        mock.patch("plugins.pier.subprocess.run") as mock_run,
+    ):
+        mock_cfg.return_value = ("cfg-provider", "cfg-model", "high", True, None, "")
+        mock_run.return_value = _fake_run_success()
+        result = handler({"prompt": "Do the thing"})
+
+    data = json.loads(result)
+    assert data["success"] is True
+
+    cmd = mock_run.call_args[0][0]
+    assert "--model" in cmd and "cfg-model" in cmd
+    assert "--provider" in cmd and "cfg-provider" in cmd
+    assert "--thinking" in cmd and "high" in cmd
+    assert "--verbose" in cmd
+
+
+def test_register_pier_delegate_handler_explicit_thinking_overrides_config():
+    """Explicit thinking beats the config default; config never read twice."""
+    handler = _handler_for("pier_delegate")
+
+    with (
+        mock.patch("plugins.pier._pi_installed", return_value=True),
+        mock.patch("plugins.pier._ensure_pi_settings"),
+        mock.patch("plugins.pier._hermes_config") as mock_cfg,
+        mock.patch("plugins.pier.subprocess.run") as mock_run,
+    ):
+        mock_cfg.return_value = ("cfg-provider", "cfg-model", "high", False, None, "")
+        mock_run.return_value = _fake_run_success()
+        result = handler({"prompt": "Do the thing", "thinking": "low"})
+
+    data = json.loads(result)
+    assert data["success"] is True
+
+    cmd = mock_run.call_args[0][0]
+    assert "--thinking" in cmd and "low" in cmd
+
+
 # ==========================================================================
 # _check_pi_installed
 # ==========================================================================

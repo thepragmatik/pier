@@ -694,6 +694,27 @@ def pier_status() -> str:
     return json.dumps(result, indent=2)
 
 
+def _resolve_delegate_args(args: dict, *, default_timeout: int) -> dict:
+    """Resolve plugin tool args against Hermes config defaults.
+
+    Binds the Hermes config unconditionally so an explicit ``model`` argument
+    cannot leave ``hc`` unbound (walrus-scoping regression, t_c4f56850).
+    Returns kwargs accepted by both ``pier_delegate`` and ``pier_session``.
+    """
+    hc = _hermes_config()
+    return {
+        "prompt": args["prompt"],
+        "workdir": args.get("workdir"),
+        "model": args.get("model") or hc[1],
+        "provider": args.get("provider") or hc[0],
+        "thinking": args.get("thinking") or hc[2],
+        "verbose": hc[3],
+        "system_prompt": hc[5] if hc[4] and hc[4] != "technical" else None,
+        "allowed_tools": args.get("allowed_tools"),
+        "timeout": args.get("timeout", default_timeout),
+    }
+
+
 # ======================================================================
 # Plugin registration
 # ======================================================================
@@ -785,17 +806,7 @@ def register(ctx) -> None:
                 "required": ["prompt"],
             },
         },
-        handler=lambda args, **kw: pier_delegate(
-            prompt=args["prompt"],
-            workdir=args.get("workdir"),
-            model=args.get("model") or (hc := _hermes_config())[1],
-            provider=args.get("provider") or hc[0],
-            thinking=args.get("thinking") or hc[2],
-            verbose=hc[3],
-            system_prompt=hc[5] if hc[4] and hc[4] != "technical" else None,
-            allowed_tools=args.get("allowed_tools"),
-            timeout=args.get("timeout", 300),
-        ),
+        handler=lambda args, **kw: pier_delegate(**_resolve_delegate_args(args, default_timeout=300)),
         check_fn=_check_pier_requirements,
         description="Delegate a one-shot coding task to Pi via print mode.",
         emoji="🤖",
@@ -857,17 +868,9 @@ def register(ctx) -> None:
             },
         },
         handler=lambda args, **kw: pier_session(
-            prompt=args["prompt"],
-            workdir=args.get("workdir"),
-            model=args.get("model") or (hc := _hermes_config())[1],
-            provider=args.get("provider") or hc[0],
-            thinking=args.get("thinking") or hc[2],
-            verbose=hc[3],
-            system_prompt=hc[5] if hc[4] and hc[4] != "technical" else None,
+            **_resolve_delegate_args(args, default_timeout=600),
             session_id=args.get("session_id"),
             max_turns=args.get("max_turns"),
-            allowed_tools=args.get("allowed_tools"),
-            timeout=args.get("timeout", 600),
         ),
         check_fn=_check_pier_requirements,
         description="Start/resume a multi-turn Pi session via RPC mode (with graceful fallback).",
