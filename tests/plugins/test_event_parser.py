@@ -764,6 +764,55 @@ def test_event_type_map_coverage():
 
 
 # ==========================================================================
+# Dispatch class pinning — every mapped event type → expected class
+# ==========================================================================
+
+
+# Expected event class for each mapped event type in _EVENT_TYPE_MAP.
+# Pinned so a future refactor cannot silently change the dispatch target.
+_EXPECTED_DISPATCH_CLASS = {
+    "agent_start": AgentLifecycleEvent,
+    "agent_settled": AgentLifecycleEvent,
+    "agent_error": AgentLifecycleEvent,
+    "agent_aborted": AgentLifecycleEvent,
+    "turn_start": TurnEvent,
+    "turn_end": TurnEvent,
+    "message_update": MessageUpdateEvent,
+    "tool_execution_start": ToolExecutionEvent,
+    "tool_execution_update": ToolExecutionEvent,
+    "tool_execution_end": ToolExecutionEvent,
+    "bash_execution_update": BashExecutionEvent,
+    "compaction_start": CompactionEvent,
+    "compaction_end": CompactionEvent,
+    "auto_retry_start": RetryEvent,
+    "auto_retry_end": RetryEvent,
+    "extension_error": PiEvent,
+    "session_stats": StatsEvent,
+}
+
+
+@pytest.mark.parametrize(
+    "event_type",
+    sorted(_EXPECTED_DISPATCH_CLASS.keys()),
+)
+def test_dispatch_class_for_mapped_event_types(parser, event_type):
+    """parser.parse() returns the expected event class for every mapped type.
+
+    Iterates over every entry in _EVENT_TYPE_MAP and asserts the dispatched
+    event is an instance of the expected class. This pins the dispatch
+    contract so a refactor cannot silently reroute a mapped event type to
+    the wrong class.
+    """
+    from plugins.pier.event_parser import _EVENT_TYPE_MAP
+
+    assert _EXPECTED_DISPATCH_CLASS.keys() == _EVENT_TYPE_MAP.keys()
+    expected = _EXPECTED_DISPATCH_CLASS[event_type]
+    event = parser.parse({"type": event_type, "data": {}})
+    assert isinstance(event, expected)
+    assert event.type == event_type
+
+
+# ==========================================================================
 # Data preserved for forward compatibility
 # ==========================================================================
 
